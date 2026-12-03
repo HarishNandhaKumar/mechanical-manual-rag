@@ -5,9 +5,9 @@
 
 ## ▶ Current position
 - **Phase:** 0: Project setup
-- **Last done:** File 1 `.gitignore` created
-- **Next step:** User runs `git init` + `git status` + the `.env` ignore experiment → then File 2 `pyproject.toml` (install uv, venvs, lockfiles)
-- **Blockers / open questions:** none
+- **Last done:** Repo pushed to GitHub: https://github.com/HarishNandhaKumar/mechanical-manual-rag
+- **Next step:** File 2 `pyproject.toml` (install uv, venvs, lockfiles)
+- **Blockers / open questions:** none (note: `gh` CLI not installed; pushes use Git Credential Manager)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
 
@@ -15,7 +15,7 @@ Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` 
 
 ## Phase 0: Project setup
 Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docker basics.
-- [~] 1. `.gitignore`: created; waiting on user to run `git init` and verify `.env` is ignored
+- [x] 1. `.gitignore`: created, repo initialized, committed in `2f6d3b1`
 - [ ] 2. `pyproject.toml` + `uv.lock`: install uv, `uv init`, `uv python pin 3.12`, `uv add` deps
 - [ ] 3. `.env.example`: config template (no real secrets)
 - [ ] 4. `app/config.py`: pydantic-settings reads `.env`
@@ -94,3 +94,4 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 
 ## Session log
 - 2026-12-03: System design approved; plan PDF generated in `docs/`; `.gitignore` created.
+- 2026-12-03: First commit `2f6d3b1`; remote `origin` = github.com/HarishNandhaKumar/mechanical-manual-rag; pushed `main`.
