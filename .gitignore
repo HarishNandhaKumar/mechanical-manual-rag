@@ -1,0 +1,33 @@
+# ---------- Python build/runtime artifacts ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# ---------- Environments & secrets ----------
+.venv/
+.env
+.env.*
+!.env.example
+
+# ---------- Project data (big or regenerable) ----------
+# PDFs are downloaded from public sources listed in data/raw/manifest.csv
+data/raw/*.pdf
+data/processed/
+# fastembed / HuggingFace model cache
+.cache/
+models_cache/
+
+# ---------- Test, lint & type-check caches ----------
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------- Editors & OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
