@@ -5,8 +5,8 @@
 
 ## ▶ Current position
 - **Phase:** 0: Project setup
-- **Last done:** File 2 `pyproject.toml` + `uv.lock` + `.python-version` (uv installed, deps import OK)
-- **Next step:** File 3 `.env.example` (config template, 12-factor config)
+- **Last done:** File 6 `.pre-commit-config.yaml` + `[tool.ruff]` (hooks installed; all pass after auto-fix)
+- **Next step:** File 7 `README.md` stub, then Phase 0 commit + push
 - **Blockers / open questions:** none (note: `gh` CLI not installed; pushes use Git Credential Manager)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
@@ -17,10 +17,10 @@ Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` 
 Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docker basics.
 - [x] 1. `.gitignore`: created, repo initialized, committed in `2f6d3b1`
 - [x] 2. `pyproject.toml` + `uv.lock`: `uv init --bare`, pinned 3.12, runtime + dev deps added; import check passed
-- [ ] 3. `.env.example`: config template (no real secrets)
-- [ ] 4. `app/config.py`: pydantic-settings reads `.env`
-- [ ] 5. `docker-compose.yml`: `pgvector/pgvector:pg16` db service only
-- [ ] 6. `.pre-commit-config.yaml`: ruff lint + format
+- [x] 3. `.env.example`: config template (no real secrets); `.env` verified ignored
+- [x] 4. `app/config.py`: pydantic-settings reads `.env`; required secrets, bounds, overlap<size and DB-driver validators; `get_settings()` cached
+- [x] 5. `docker-compose.yml`: `pgvector/pgvector:pg16` db service only; healthcheck, `pgdata` volume, bound to 127.0.0.1
+- [x] 6. `.pre-commit-config.yaml`: ruff-check (--fix) + ruff-format v0.17.6, pre-commit-hooks v6.0.0 hygiene; rules E,F,I,UP,B,SIM, line-length 100
 - [ ] 7. `README.md` stub
 - [ ] First commit + push to GitHub
 - **Done when:** `uv run python -c "import fitz, fastembed, anthropic"` works, DB container healthy, first commit pushed.
@@ -90,6 +90,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 ---
 
 ## Decisions log
+- 2026-12-04: Local Docker DB published on host port **5433** (native Windows `postgresql-x64-18` service owns 5432). Set via `POSTGRES_PORT` + `DATABASE_URL` in `.env`; container still uses 5432 internally. `vector` extension will be created by the first Alembic migration, not an init script (works on RDS too).
 - 2026-12-04: Streamlit deferred to Phase 6 (separate UI image keeps API image small); dev group = ruff, mypy, pytest, pre-commit.
 - 2026-12-03: Claude API (haiku dev / sonnet final); local fastembed models (bge-small-en-v1.5, ms-marco-MiniLM-L-6-v2); AWS free tier (EC2 + RDS); guide-and-review teaching, one file at a time.
 
@@ -97,3 +98,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-03: System design approved; plan PDF generated in `docs/`; `.gitignore` created.
 - 2026-12-03: First commit `2f6d3b1`; remote `origin` = github.com/HarishNandhaKumar/mechanical-manual-rag; pushed `main`.
 - 2026-12-04: Installed uv; created `pyproject.toml`, `uv.lock`, `.python-version`; `import fitz, fastembed, anthropic, fastapi` OK.
+- 2026-12-04: Created `.env.example` (app, DB, Claude, models, retrieval, API sections); user copied to `.env`.
+- 2026-12-04: Created `app/config.py` (+ `app/__init__.py`); mypy clean; user verified masked key + validation error on bad override.
+- 2026-12-04: Created `docker-compose.yml`; resolved port clash with native Postgres 18 by moving to 5433; container healthy, `vector` extension available.
+- 2026-12-04: Added pre-commit + ruff config; hook auto-wrapped an over-long line in `app/config.py`; second run all green.
