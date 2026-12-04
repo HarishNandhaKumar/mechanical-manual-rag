@@ -4,10 +4,14 @@
 > and updates it after each step. Full design: `docs/System_Design_and_Build_Plan.pdf`.
 
 ## ▶ Current position
-- **Phase:** 1: Data collection + PDF parsing
-- **Last done:** `pdf_parser.py` + revised `tables.py` verified (Blackmer p46: 28×4 torque table with header, no lost text). Earlier: 11 manuals downloaded to `data/raw/` (1,402 pages, all text-based English) + `data/raw/manifest.csv` verified (11 rows, no missing files) and pushed
-- **Next step:** `tests/test_tables.py` (pure helpers + Blackmer p46 torque table, skipped if PDF absent) + pytest config in `pyproject.toml`
-- **Blockers / open questions:** none (note: `gh` CLI not installed; pushes use Git Credential Manager)
+- **Phase:** 2: Chunking + DB + ingestion (Phase 1 ✅ done 2026-12-04)
+- **Last done:** `tests/test_tables.py`: 18 passed; skip path verified (12 passed / 6 skipped without the PDF); pushed in `cf4abb5`. Phase 1 "done when" met (Blackmer p46 torque table prints correctly as Markdown).
+- **Next step:** File `app/ingest/chunker.py`: consumes `ParsedDocument` from `app/ingest/pdf_parser.py`; heading-aware, ~350 tokens / 50 overlap (`CHUNK_SIZE_TOKENS` / `CHUNK_OVERLAP_TOKENS` in `app/config.py`), never crosses a page, one chunk per table (prefix with nearest heading). Start with Why/Concepts/How per teaching mode.
+- **Notes for the chunker:**
+  - Heading detector over-flags bold labels (e.g. CP QRS: 147 of 412 blocks; "Stainless Steel"/"Bolt Size" on Blackmer p46). Don't open a new section for tiny heading runs; consider merging consecutive headings / min section length.
+  - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Consider caching parsed output in `data/processed/` (git-ignored) so chunker iterations don't re-parse.
+  - Use `import pymupdf` (the `fitz` alias is deprecated). Page numbers are 1-based PDF indices (used in citations).
+- **Blockers / open questions:** ⚠️ **Before Phase 2: commit + push `app/ingest/` (`__init__.py`, `tables.py`, `pdf_parser.py`), `data/raw/manifest.csv`, `PROGRESS.md`**. They were never committed, so GitHub has the tests (`cf4abb5`) but not the code they import. Verify with `git status` → clean. Other notes: `gh` CLI not installed; pushes use Git Credential Manager; local DB is on port 5433)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
 
@@ -30,8 +34,8 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - [x] `data/raw/manifest.csv` (filename, title, manufacturer, machine_model, equipment_type, doc_type, source_url)
 - [x] `app/ingest/pdf_parser.py`: per-page text blocks + heading flags + tables; line-level table de-dup; repeated header/footer removal; `python -m` debug CLI
 - [x] `app/ingest/tables.py`: table → Markdown; **PyMuPDF primary + pdfplumber fallback** (clean/normalize/≥2×2 filter, external headers, bbox for de-dup); re-verified
-- [~] Unit test on a known torque table: `tests/test_tables.py` (12 unit + 6 integration on Blackmer p46; integration skips if PDF absent); pytest config in `pyproject.toml`
-- **Done when:** a known page and its table print correctly as Markdown.
+- [x] Unit test on a known torque table: `tests/test_tables.py` (12 unit + 6 integration on Blackmer p46; integration skips if PDF absent); pytest config in `pyproject.toml`
+- **Done when:** a known page and its table print correctly as Markdown. ✅ **Phase 1 done**
 
 ## Phase 2: Chunking + DB + ingestion
 - [ ] `app/ingest/chunker.py`: heading-aware, ~350 tokens / 50 overlap, never crosses a page; table chunks
@@ -107,9 +111,10 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Added pre-commit + ruff config; hook auto-wrapped an over-long line in `app/config.py`; second run all green.
 - 2026-12-04: `.env.example` found missing (likely renamed to `.env`), restored. README stub added. Hit pre-commit stash/config ordering issue; fixed by committing lint config first. Phase 0 pushed; **Phase 0 complete**.
 - 2026-12-04: Phase 1 started: searched official sources, downloaded 11 PDFs, ran quality report (pages, text coverage, English ratio, sampled tables), drafted `manifest.csv`.
-- 2026-12-04: Manifest verified by user and pushed.
+- 2026-12-04: Manifest verified by user (commit was missed; see blockers).
 - 2026-12-04: Created `app/ingest/tables.py` (+ `app/ingest/__init__.py`); mypy/ruff clean; Blackmer p47 renders correctly.
 - 2026-12-04: `tables.py` verified by user (2 tables on Blackmer p46, edge cases OK).
 - 2026-12-04: Built `pdf_parser.py`; testing on Blackmer p46 exposed missing table columns → switched to PyMuPDF-primary tables and line-level de-dup; p46 now has the full 28×4 torque table with header and no lost text.
 - 2026-12-04: Full-corpus parse OK (11 PDFs, 589 tables, ~26 min). User verified p46 output + helper checks. Known: bold column labels of partially detected tables get flagged as headings (revisit in chunker).
 - 2026-12-04: Added `tests/test_tables.py` + `[tool.pytest.ini_options]`; 18 passed in ~3 s.
+- 2026-12-04: Tests verified by user (18 passed; skip path 12/6); pushed. **Phase 1 complete.** Found at pause: ingest code + manifest never committed (only tests pushed) → listed as blocker. Session paused; resume at Phase 2 `chunker.py`.
