@@ -5,8 +5,8 @@
 
 ## ▶ Current position
 - **Phase:** 2: Chunking + DB + ingestion (Phase 1 ✅ done 2026-12-04)
-- **Last done:** `app/ingest/chunker.py` typed by user in 4 steps; verified: ruff/mypy clean, 18 tests pass, Blackmer 182 chunks (67 table), max 350 tok, p46 torque table split in 2 with header repeated.
-- **Next step:** `tests/test_chunker.py` (user types it in steps): pure helpers (`push_heading`, `section_path`, `pack_lines`, `split_table`, `normalize_text`) + a tiny hand-built `ParsedDocument` (no PDF) for page boundaries, sections across pages, table chunks. Then `app/db.py` + `app/models.py`.
+- **Last done:** `tests/test_chunker.py` (28 tests, full suite 46 passed; ruff/mypy clean; 10/10 deliberate bugs caught incl. heading-size tolerance boundary).
+- **Next step:** `app/db.py` (SQLAlchemy engine/session from `DATABASE_URL`) + `app/models.py` (documents, chunks w/ `Vector(384)` + tsvector, query_logs). Claude writes + tests fully (user preference changed 2026-12-05).
 - **Notes (chunker done; keep for eval):**
   - Heading detector over-flags bold labels (e.g. CP QRS: 147 of 412 blocks; "Stainless Steel"/"Bolt Size" on Blackmer p46). Don't open a new section for tiny heading runs; consider merging consecutive headings / min section length.
   - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Consider caching parsed output in `data/processed/` (git-ignored) so chunker iterations don't re-parse.
@@ -39,6 +39,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 
 ## Phase 2: Chunking + DB + ingestion
 - [x] `app/ingest/chunker.py` (typed by user in 4 steps; verified identical behaviour): heading hierarchy by font size (stack), ~350 tokens / 50 overlap (line-level packing), never crosses a page; one chunk per table, big tables split by rows with header repeated; dot-leader normalization; `python -m` debug CLI
+- [x] `tests/test_chunker.py`: 28 tests on hand-built pages (no PDF, 0.5 s); mutation-checked: 10 deliberate bugs all caught
 - [ ] `app/db.py`, `app/models.py`: SQLAlchemy models (documents, chunks, query_logs)
 - [ ] Alembic setup + first migration (vector extension, HNSW + GIN indexes)
 - [ ] `app/rag/embedder.py`: fastembed bge-small, batched
@@ -98,6 +99,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Claude downloaded the corpus (user request) instead of user. Added `equipment_type` column to manifest (UI/API filter). Haas mill (404 p) + lathe (460 p) kept despite 300-page guideline (rich CNC content; ingestion cost is small); watch for CNC dominating retrieval in eval. Blackmer + Chicago Pneumatic PDFs are distributor-hosted copies (no manufacturer link found); Quincy (403) and OSHA 3067 (404) unavailable, replaced by CP QRS + OSHA 3157. Use `import pymupdf` (the `fitz` alias is deprecated).
 - 2026-12-04: Commit tool config (pyproject `[tool.ruff]`, `.pre-commit-config.yaml`) *before* the code it checks; pre-commit stashes unstaged changes, so uncommitted config is invisible to hooks (ruff fell back to 88 cols).
 - 2026-12-04: Local Docker DB published on host port **5433** (native Windows `postgresql-x64-18` service owns 5432). Set via `POSTGRES_PORT` + `DATABASE_URL` in `.env`; container still uses 5432 internally. `vector` extension will be created by the first Alembic migration, not an init script (works on RDS too).
+- 2026-12-05: **Claude writes files in full and tests them** (user tried typing chunker from chat, then reverted). Tests are mutation-checked: deliberately break the code on a scratch copy and confirm a test fails.
 - 2026-12-05: Chunker: **headings nest by font size** (new heading closes open headings of same/smaller size) instead of "consecutive headings" merge: the latter lost `11.0 FASTENER TORQUE VALUES` on Blackmer p46 when a table sat between headings. Token count approximated as words+punctuation (regex) and injected as a parameter; real tokenizer can replace it later. Dot leaders/underscore runs collapsed (a ToC row was 2,636 tokens). Tiny chunks (<30 tok, mostly figure captions: 17–24% in pump/compressor manuals) kept for now; revisit with eval.
 - 2026-12-05: Keep `.env.example` public (placeholders only). Undo pushed changes with `git revert`, never history rewrite/force-push, unless a real secret leaks (then: revoke key first, then purge).
 - 2026-12-04: Streamlit deferred to Phase 6 (separate UI image keeps API image small); dev group = ruff, mypy, pytest, pre-commit.
@@ -125,3 +127,4 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-05: Built `chunker.py`; first run lost real heading + had a 2,636-token ToC chunk → switched to font-size heading stack, dot-leader normalization, oversized-row splitting. Blackmer: 182 chunks, max 350 tok; checked on Xylem, OSHA 3120, CP QRS.
 - 2026-12-05: User asked to type code themselves: emptied `chunker.py`; giving it in 4 steps in chat (header+types → headings → packing → page logic+CLI).
 - 2026-12-05: User finished typing `chunker.py` (caught an unsaved/partial `split_table` via ruff F841; fixed). Review: identical output to reference.
+- 2026-12-05: Wrote `tests/test_chunker.py` (28 tests). Mutation check found an untested heading-size tolerance boundary → added boundary test; now 10/10 mutants killed. Full suite 46 passed.
