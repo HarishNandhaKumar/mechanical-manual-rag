@@ -11,7 +11,7 @@
   - Heading detector over-flags bold labels (e.g. CP QRS: 147 of 412 blocks; "Stainless Steel"/"Bolt Size" on Blackmer p46). Don't open a new section for tiny heading runs; consider merging consecutive headings / min section length.
   - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Consider caching parsed output in `data/processed/` (git-ignored) so chunker iterations don't re-parse.
   - Use `import pymupdf` (the `fitz` alias is deprecated). Page numbers are 1-based PDF indices (used in citations).
-- **Blockers / open questions:** none. Ingest code + manifest pushed in `2607917` (blocker cleared). Notes: `gh` CLI not installed; pushes use Git Credential Manager; local DB is on port 5433)
+- **Blockers / open questions:** none. Ingest code + manifest pushed in `2607917`; `.env.example` restored in `ea594c2`. Notes: `gh` CLI not installed; pushes use Git Credential Manager; local DB is on port 5433)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
 
@@ -98,6 +98,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Claude downloaded the corpus (user request) instead of user. Added `equipment_type` column to manifest (UI/API filter). Haas mill (404 p) + lathe (460 p) kept despite 300-page guideline (rich CNC content; ingestion cost is small); watch for CNC dominating retrieval in eval. Blackmer + Chicago Pneumatic PDFs are distributor-hosted copies (no manufacturer link found); Quincy (403) and OSHA 3067 (404) unavailable, replaced by CP QRS + OSHA 3157. Use `import pymupdf` (the `fitz` alias is deprecated).
 - 2026-12-04: Commit tool config (pyproject `[tool.ruff]`, `.pre-commit-config.yaml`) *before* the code it checks; pre-commit stashes unstaged changes, so uncommitted config is invisible to hooks (ruff fell back to 88 cols).
 - 2026-12-04: Local Docker DB published on host port **5433** (native Windows `postgresql-x64-18` service owns 5432). Set via `POSTGRES_PORT` + `DATABASE_URL` in `.env`; container still uses 5432 internally. `vector` extension will be created by the first Alembic migration, not an init script (works on RDS too).
+- 2026-12-05: Keep `.env.example` public (placeholders only). Undo pushed changes with `git revert`, never history rewrite/force-push, unless a real secret leaks (then: revoke key first, then purge).
 - 2026-12-04: Streamlit deferred to Phase 6 (separate UI image keeps API image small); dev group = ruff, mypy, pytest, pre-commit.
 - 2026-12-03: Claude API (haiku dev / sonnet final); local fastembed models (bge-small-en-v1.5, ms-marco-MiniLM-L-6-v2); AWS free tier (EC2 + RDS); guide-and-review teaching, one file at a time.
 
@@ -119,3 +120,4 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Added `tests/test_tables.py` + `[tool.pytest.ini_options]`; 18 passed in ~3 s.
 - 2026-12-04: Tests verified by user (18 passed; skip path 12/6); pushed. **Phase 1 complete.** Found at pause: ingest code + manifest never committed (only tests pushed) → listed as blocker. Session paused; resume at Phase 2 `chunker.py`.
 - 2026-12-05: Verified `2607917` (ingest code + manifest) on origin; blocker cleared. User asked to purge `.env.example` from history; checked that every committed version holds only placeholders; user chose to keep it (template stays public, no history rewrite).
+- 2026-12-05: Push rejected: remote had `a0b1b88` ("Delete .env.example", made on GitHub web). User chose restore: `pull --rebase` + `git revert a0b1b88` → `ea594c2`; verified on origin, file identical to original.
