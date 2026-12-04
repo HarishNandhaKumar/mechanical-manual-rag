@@ -5,11 +5,15 @@
 
 ## ▶ Current position
 - **Phase:** 2: Chunking + DB + ingestion (Phase 1 ✅ done 2026-12-04)
-- **Last done:** `tests/test_chunker.py` (28 tests, full suite 46 passed; ruff/mypy clean; 10/10 deliberate bugs caught incl. heading-size tolerance boundary).
-- **Next step:** `app/db.py` (SQLAlchemy engine/session from `DATABASE_URL`) + `app/models.py` (documents, chunks w/ `Vector(384)` + tsvector, query_logs). Claude writes + tests fully (user preference changed 2026-12-05).
+- **Last done:** Chunker + its tests pushed (`018104e`, `210d070`). Full suite 46 passed; ruff/mypy clean. Session paused 2026-12-05 with a clean tree.
+- **Next step:** `app/db.py` + `app/models.py` (Claude writes + tests fully; keep the Why/Concepts/How explanation).
+  - `db.py`: SQLAlchemy 2.0 engine + `sessionmaker` from `get_settings().database_url` (psycopg 3); a `get_session()` context manager / FastAPI dependency.
+  - `models.py`: `documents` (id, filename, sha256 unique, title, manufacturer, machine_model, equipment_type, doc_type, source_url, page_count, created_at), `chunks` (id, document_id FK cascade, chunk_index, page_number, chunk_type, section, text, token_count, `embedding Vector(EMBEDDING_DIM=384)` via `pgvector.sqlalchemy`, `tsv` tsvector for keyword search), `query_logs` (id, question, filters, top chunk ids/scores, answer, refused, latency_ms, created_at). Fields map 1:1 to `manifest.csv` and `chunker.Chunk`.
+  - Then: Alembic setup + first migration (`CREATE EXTENSION vector`, HNSW index on embedding, GIN on tsv).
+  - Before starting: `docker compose up -d` (DB on **localhost:5433**), confirm `(healthy)`.
 - **Notes (chunker done; keep for eval):**
-  - Heading detector over-flags bold labels (e.g. CP QRS: 147 of 412 blocks; "Stainless Steel"/"Bolt Size" on Blackmer p46). Don't open a new section for tiny heading runs; consider merging consecutive headings / min section length.
-  - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Consider caching parsed output in `data/processed/` (git-ignored) so chunker iterations don't re-parse.
+  - Heading over-flagging (bold labels) is **handled** by the font-size heading stack (labels nest under the real heading). Tiny chunks (<30 tok, mostly figure captions) are kept; revisit only if eval shows noise.
+  - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Cache parsed output in `data/processed/` (git-ignored) in `pipeline.py` so re-runs don't re-parse.
   - Use `import pymupdf` (the `fitz` alias is deprecated). Page numbers are 1-based PDF indices (used in citations).
 - **Blockers / open questions:** none. Ingest code + manifest pushed in `2607917`; `.env.example` restored in `ea594c2`. Notes: `gh` CLI not installed; pushes use Git Credential Manager; local DB is on port 5433)
 
@@ -128,3 +132,4 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-05: User asked to type code themselves: emptied `chunker.py`; giving it in 4 steps in chat (header+types → headings → packing → page logic+CLI).
 - 2026-12-05: User finished typing `chunker.py` (caught an unsaved/partial `split_table` via ruff F841; fixed). Review: identical output to reference.
 - 2026-12-05: Wrote `tests/test_chunker.py` (28 tests). Mutation check found an untested heading-size tolerance boundary → added boundary test; now 10/10 mutants killed. Full suite 46 passed.
+- 2026-12-05: Verified `210d070` on origin; paused. Resume at `app/db.py` + `app/models.py`.
