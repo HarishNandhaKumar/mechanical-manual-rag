@@ -5,8 +5,8 @@
 
 ## ▶ Current position
 - **Phase:** 0: Project setup
-- **Last done:** Repo pushed to GitHub: https://github.com/HarishNandhaKumar/mechanical-manual-rag
-- **Next step:** File 2 `pyproject.toml` (install uv, venvs, lockfiles)
+- **Last done:** File 2 `pyproject.toml` + `uv.lock` + `.python-version` (uv installed, deps import OK)
+- **Next step:** File 3 `.env.example` (config template, 12-factor config)
 - **Blockers / open questions:** none (note: `gh` CLI not installed; pushes use Git Credential Manager)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
@@ -16,7 +16,7 @@ Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` 
 ## Phase 0: Project setup
 Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docker basics.
 - [x] 1. `.gitignore`: created, repo initialized, committed in `2f6d3b1`
-- [ ] 2. `pyproject.toml` + `uv.lock`: install uv, `uv init`, `uv python pin 3.12`, `uv add` deps
+- [x] 2. `pyproject.toml` + `uv.lock`: `uv init --bare`, pinned 3.12, runtime + dev deps added; import check passed
 - [ ] 3. `.env.example`: config template (no real secrets)
 - [ ] 4. `app/config.py`: pydantic-settings reads `.env`
 - [ ] 5. `docker-compose.yml`: `pgvector/pgvector:pg16` db service only
@@ -90,8 +90,10 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 ---
 
 ## Decisions log
+- 2026-12-04: Streamlit deferred to Phase 6 (separate UI image keeps API image small); dev group = ruff, mypy, pytest, pre-commit.
 - 2026-12-03: Claude API (haiku dev / sonnet final); local fastembed models (bge-small-en-v1.5, ms-marco-MiniLM-L-6-v2); AWS free tier (EC2 + RDS); guide-and-review teaching, one file at a time.
 
 ## Session log
 - 2026-12-03: System design approved; plan PDF generated in `docs/`; `.gitignore` created.
 - 2026-12-03: First commit `2f6d3b1`; remote `origin` = github.com/HarishNandhaKumar/mechanical-manual-rag; pushed `main`.
+- 2026-12-04: Installed uv; created `pyproject.toml`, `uv.lock`, `.python-version`; `import fitz, fastembed, anthropic, fastapi` OK.
