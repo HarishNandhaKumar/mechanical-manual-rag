@@ -5,9 +5,9 @@
 
 ## ▶ Current position
 - **Phase:** 2: Chunking + DB + ingestion (Phase 1 ✅ done 2026-12-04)
-- **Last done:** `tests/test_tables.py`: 18 passed; skip path verified (12 passed / 6 skipped without the PDF); pushed in `cf4abb5`. Phase 1 "done when" met (Blackmer p46 torque table prints correctly as Markdown).
-- **Next step:** File `app/ingest/chunker.py`: consumes `ParsedDocument` from `app/ingest/pdf_parser.py`; heading-aware, ~350 tokens / 50 overlap (`CHUNK_SIZE_TOKENS` / `CHUNK_OVERLAP_TOKENS` in `app/config.py`), never crosses a page, one chunk per table (prefix with nearest heading). Start with Why/Concepts/How per teaching mode.
-- **Notes for the chunker:**
+- **Last done:** `app/ingest/chunker.py` typed by user in 4 steps; verified: ruff/mypy clean, 18 tests pass, Blackmer 182 chunks (67 table), max 350 tok, p46 torque table split in 2 with header repeated.
+- **Next step:** `tests/test_chunker.py` (user types it in steps): pure helpers (`push_heading`, `section_path`, `pack_lines`, `split_table`, `normalize_text`) + a tiny hand-built `ParsedDocument` (no PDF) for page boundaries, sections across pages, table chunks. Then `app/db.py` + `app/models.py`.
+- **Notes (chunker done; keep for eval):**
   - Heading detector over-flags bold labels (e.g. CP QRS: 147 of 412 blocks; "Stainless Steel"/"Bolt Size" on Blackmer p46). Don't open a new section for tiny heading runs; consider merging consecutive headings / min section length.
   - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Consider caching parsed output in `data/processed/` (git-ignored) so chunker iterations don't re-parse.
   - Use `import pymupdf` (the `fitz` alias is deprecated). Page numbers are 1-based PDF indices (used in citations).
@@ -38,7 +38,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - **Done when:** a known page and its table print correctly as Markdown. ✅ **Phase 1 done**
 
 ## Phase 2: Chunking + DB + ingestion
-- [ ] `app/ingest/chunker.py`: heading-aware, ~350 tokens / 50 overlap, never crosses a page; table chunks
+- [x] `app/ingest/chunker.py` (typed by user in 4 steps; verified identical behaviour): heading hierarchy by font size (stack), ~350 tokens / 50 overlap (line-level packing), never crosses a page; one chunk per table, big tables split by rows with header repeated; dot-leader normalization; `python -m` debug CLI
 - [ ] `app/db.py`, `app/models.py`: SQLAlchemy models (documents, chunks, query_logs)
 - [ ] Alembic setup + first migration (vector extension, HNSW + GIN indexes)
 - [ ] `app/rag/embedder.py`: fastembed bge-small, batched
@@ -98,6 +98,7 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Claude downloaded the corpus (user request) instead of user. Added `equipment_type` column to manifest (UI/API filter). Haas mill (404 p) + lathe (460 p) kept despite 300-page guideline (rich CNC content; ingestion cost is small); watch for CNC dominating retrieval in eval. Blackmer + Chicago Pneumatic PDFs are distributor-hosted copies (no manufacturer link found); Quincy (403) and OSHA 3067 (404) unavailable, replaced by CP QRS + OSHA 3157. Use `import pymupdf` (the `fitz` alias is deprecated).
 - 2026-12-04: Commit tool config (pyproject `[tool.ruff]`, `.pre-commit-config.yaml`) *before* the code it checks; pre-commit stashes unstaged changes, so uncommitted config is invisible to hooks (ruff fell back to 88 cols).
 - 2026-12-04: Local Docker DB published on host port **5433** (native Windows `postgresql-x64-18` service owns 5432). Set via `POSTGRES_PORT` + `DATABASE_URL` in `.env`; container still uses 5432 internally. `vector` extension will be created by the first Alembic migration, not an init script (works on RDS too).
+- 2026-12-05: Chunker: **headings nest by font size** (new heading closes open headings of same/smaller size) instead of "consecutive headings" merge: the latter lost `11.0 FASTENER TORQUE VALUES` on Blackmer p46 when a table sat between headings. Token count approximated as words+punctuation (regex) and injected as a parameter; real tokenizer can replace it later. Dot leaders/underscore runs collapsed (a ToC row was 2,636 tokens). Tiny chunks (<30 tok, mostly figure captions: 17–24% in pump/compressor manuals) kept for now; revisit with eval.
 - 2026-12-05: Keep `.env.example` public (placeholders only). Undo pushed changes with `git revert`, never history rewrite/force-push, unless a real secret leaks (then: revoke key first, then purge).
 - 2026-12-04: Streamlit deferred to Phase 6 (separate UI image keeps API image small); dev group = ruff, mypy, pytest, pre-commit.
 - 2026-12-03: Claude API (haiku dev / sonnet final); local fastembed models (bge-small-en-v1.5, ms-marco-MiniLM-L-6-v2); AWS free tier (EC2 + RDS); guide-and-review teaching, one file at a time.
@@ -121,3 +122,6 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Tests verified by user (18 passed; skip path 12/6); pushed. **Phase 1 complete.** Found at pause: ingest code + manifest never committed (only tests pushed) → listed as blocker. Session paused; resume at Phase 2 `chunker.py`.
 - 2026-12-05: Verified `2607917` (ingest code + manifest) on origin; blocker cleared. User asked to purge `.env.example` from history; checked that every committed version holds only placeholders; user chose to keep it (template stays public, no history rewrite).
 - 2026-12-05: Push rejected: remote had `a0b1b88` ("Delete .env.example", made on GitHub web). User chose restore: `pull --rebase` + `git revert a0b1b88` → `ea594c2`; verified on origin, file identical to original.
+- 2026-12-05: Built `chunker.py`; first run lost real heading + had a 2,636-token ToC chunk → switched to font-size heading stack, dot-leader normalization, oversized-row splitting. Blackmer: 182 chunks, max 350 tok; checked on Xylem, OSHA 3120, CP QRS.
+- 2026-12-05: User asked to type code themselves: emptied `chunker.py`; giving it in 4 steps in chat (header+types → headings → packing → page logic+CLI).
+- 2026-12-05: User finished typing `chunker.py` (caught an unsaved/partial `split_table` via ruff F841; fixed). Review: identical output to reference.
