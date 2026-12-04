@@ -11,7 +11,7 @@
   - Heading detector over-flags bold labels (e.g. CP QRS: 147 of 412 blocks; "Stainless Steel"/"Bolt Size" on Blackmer p46). Don't open a new section for tiny heading runs; consider merging consecutive headings / min section length.
   - Full-corpus parse takes ~26 min (two table detectors; Trane Precedent ~4 s/page). Consider caching parsed output in `data/processed/` (git-ignored) so chunker iterations don't re-parse.
   - Use `import pymupdf` (the `fitz` alias is deprecated). Page numbers are 1-based PDF indices (used in citations).
-- **Blockers / open questions:** ⚠️ **Before Phase 2: commit + push `app/ingest/` (`__init__.py`, `tables.py`, `pdf_parser.py`), `data/raw/manifest.csv`, `PROGRESS.md`**. They were never committed, so GitHub has the tests (`cf4abb5`) but not the code they import. Verify with `git status` → clean. Other notes: `gh` CLI not installed; pushes use Git Credential Manager; local DB is on port 5433)
+- **Blockers / open questions:** none. Ingest code + manifest pushed in `2607917` (blocker cleared). Notes: `gh` CLI not installed; pushes use Git Credential Manager; local DB is on port 5433)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
 
@@ -111,10 +111,11 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Added pre-commit + ruff config; hook auto-wrapped an over-long line in `app/config.py`; second run all green.
 - 2026-12-04: `.env.example` found missing (likely renamed to `.env`), restored. README stub added. Hit pre-commit stash/config ordering issue; fixed by committing lint config first. Phase 0 pushed; **Phase 0 complete**.
 - 2026-12-04: Phase 1 started: searched official sources, downloaded 11 PDFs, ran quality report (pages, text coverage, English ratio, sampled tables), drafted `manifest.csv`.
-- 2026-12-04: Manifest verified by user (commit was missed; see blockers).
+- 2026-12-04: Manifest verified by user (committed later in `2607917`).
 - 2026-12-04: Created `app/ingest/tables.py` (+ `app/ingest/__init__.py`); mypy/ruff clean; Blackmer p47 renders correctly.
 - 2026-12-04: `tables.py` verified by user (2 tables on Blackmer p46, edge cases OK).
 - 2026-12-04: Built `pdf_parser.py`; testing on Blackmer p46 exposed missing table columns → switched to PyMuPDF-primary tables and line-level de-dup; p46 now has the full 28×4 torque table with header and no lost text.
 - 2026-12-04: Full-corpus parse OK (11 PDFs, 589 tables, ~26 min). User verified p46 output + helper checks. Known: bold column labels of partially detected tables get flagged as headings (revisit in chunker).
 - 2026-12-04: Added `tests/test_tables.py` + `[tool.pytest.ini_options]`; 18 passed in ~3 s.
 - 2026-12-04: Tests verified by user (18 passed; skip path 12/6); pushed. **Phase 1 complete.** Found at pause: ingest code + manifest never committed (only tests pushed) → listed as blocker. Session paused; resume at Phase 2 `chunker.py`.
+- 2026-12-05: Verified `2607917` (ingest code + manifest) on origin; blocker cleared. User asked to purge `.env.example` from history; checked that every committed version holds only placeholders; user chose to keep it (template stays public, no history rewrite).
