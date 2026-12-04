@@ -4,9 +4,9 @@
 > and updates it after each step. Full design: `docs/System_Design_and_Build_Plan.pdf`.
 
 ## ▶ Current position
-- **Phase:** 0: Project setup
-- **Last done:** File 6 `.pre-commit-config.yaml` + `[tool.ruff]` (hooks installed; all pass after auto-fix)
-- **Next step:** File 7 `README.md` stub, then Phase 0 commit + push
+- **Phase:** 1: Data collection + PDF parsing
+- **Last done:** `pdf_parser.py` + revised `tables.py` verified (Blackmer p46: 28×4 torque table with header, no lost text). Earlier: 11 manuals downloaded to `data/raw/` (1,402 pages, all text-based English) + `data/raw/manifest.csv` verified (11 rows, no missing files) and pushed
+- **Next step:** `tests/test_tables.py` (pure helpers + Blackmer p46 torque table, skipped if PDF absent) + pytest config in `pyproject.toml`
 - **Blockers / open questions:** none (note: `gh` CLI not installed; pushes use Git Credential Manager)
 
 Status legend: `[ ]` todo · `[~]` in progress / waiting on user check · `[x]` done and verified
@@ -21,16 +21,16 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - [x] 4. `app/config.py`: pydantic-settings reads `.env`; required secrets, bounds, overlap<size and DB-driver validators; `get_settings()` cached
 - [x] 5. `docker-compose.yml`: `pgvector/pgvector:pg16` db service only; healthcheck, `pgdata` volume, bound to 127.0.0.1
 - [x] 6. `.pre-commit-config.yaml`: ruff-check (--fix) + ruff-format v0.17.6, pre-commit-hooks v6.0.0 hygiene; rules E,F,I,UP,B,SIM, line-length 100
-- [ ] 7. `README.md` stub
-- [ ] First commit + push to GitHub
+- [x] 7. `README.md` stub: pitch, features, stack, quickstart (incl. 5433 tip), layout
+- [x] Phase 0 commits pushed: lint config → config → db → docs (`7294971`) ✅ **Phase 0 done**
 - **Done when:** `uv run python -c "import fitz, fastembed, anthropic"` works, DB container healthy, first commit pushed.
 
 ## Phase 1: Data collection + PDF parsing
-- [ ] Download 8–12 public manuals (pump, compressor, CNC, HVAC, OSHA safety) → `data/raw/`
-- [ ] `data/raw/manifest.csv` (filename, title, manufacturer, machine_model, doc_type, source_url)
-- [ ] `app/ingest/pdf_parser.py`: per-page text blocks + tables
-- [ ] `app/ingest/tables.py`: pdfplumber table → Markdown
-- [ ] Unit test on a known torque table
+- [x] Download 8–12 public manuals → `data/raw/`: 11 docs (2 pump, 2 compressor, 2 CNC, 2 HVAC, 3 OSHA); quality-checked (82–100% text pages, tables present)
+- [x] `data/raw/manifest.csv` (filename, title, manufacturer, machine_model, equipment_type, doc_type, source_url)
+- [x] `app/ingest/pdf_parser.py`: per-page text blocks + heading flags + tables; line-level table de-dup; repeated header/footer removal; `python -m` debug CLI
+- [x] `app/ingest/tables.py`: table → Markdown; **PyMuPDF primary + pdfplumber fallback** (clean/normalize/≥2×2 filter, external headers, bbox for de-dup); re-verified
+- [~] Unit test on a known torque table: `tests/test_tables.py` (12 unit + 6 integration on Blackmer p46; integration skips if PDF absent); pytest config in `pyproject.toml`
 - **Done when:** a known page and its table print correctly as Markdown.
 
 ## Phase 2: Chunking + DB + ingestion
@@ -90,6 +90,9 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 ---
 
 ## Decisions log
+- 2026-12-04: **Table detection: PyMuPDF `find_tables()` primary, pdfplumber fallback** (plan said pdfplumber only). Blackmer p46 showed pdfplumber's lines strategy dropping the 2 outer columns (Bolt Size, Stainless Steel) of a 4-col torque table; PyMuPDF got all 4 + the external header row. Corpus sample: pdfplumber 246 tables avg 2.7 cols vs PyMuPDF 100 avg 5.4 cols, similar speed. Fallback tables kept only where PyMuPDF found nothing (<30% overlap). Text de-dup against tables done per *line* (centre-in-bbox), not per block, so partially detected tables never delete undetected columns.
+- 2026-12-04: Claude downloaded the corpus (user request) instead of user. Added `equipment_type` column to manifest (UI/API filter). Haas mill (404 p) + lathe (460 p) kept despite 300-page guideline (rich CNC content; ingestion cost is small); watch for CNC dominating retrieval in eval. Blackmer + Chicago Pneumatic PDFs are distributor-hosted copies (no manufacturer link found); Quincy (403) and OSHA 3067 (404) unavailable, replaced by CP QRS + OSHA 3157. Use `import pymupdf` (the `fitz` alias is deprecated).
+- 2026-12-04: Commit tool config (pyproject `[tool.ruff]`, `.pre-commit-config.yaml`) *before* the code it checks; pre-commit stashes unstaged changes, so uncommitted config is invisible to hooks (ruff fell back to 88 cols).
 - 2026-12-04: Local Docker DB published on host port **5433** (native Windows `postgresql-x64-18` service owns 5432). Set via `POSTGRES_PORT` + `DATABASE_URL` in `.env`; container still uses 5432 internally. `vector` extension will be created by the first Alembic migration, not an init script (works on RDS too).
 - 2026-12-04: Streamlit deferred to Phase 6 (separate UI image keeps API image small); dev group = ruff, mypy, pytest, pre-commit.
 - 2026-12-03: Claude API (haiku dev / sonnet final); local fastembed models (bge-small-en-v1.5, ms-marco-MiniLM-L-6-v2); AWS free tier (EC2 + RDS); guide-and-review teaching, one file at a time.
@@ -102,3 +105,11 @@ Concepts: virtual envs, dependency locking, git hygiene, 12-factor config, Docke
 - 2026-12-04: Created `app/config.py` (+ `app/__init__.py`); mypy clean; user verified masked key + validation error on bad override.
 - 2026-12-04: Created `docker-compose.yml`; resolved port clash with native Postgres 18 by moving to 5433; container healthy, `vector` extension available.
 - 2026-12-04: Added pre-commit + ruff config; hook auto-wrapped an over-long line in `app/config.py`; second run all green.
+- 2026-12-04: `.env.example` found missing (likely renamed to `.env`), restored. README stub added. Hit pre-commit stash/config ordering issue; fixed by committing lint config first. Phase 0 pushed; **Phase 0 complete**.
+- 2026-12-04: Phase 1 started: searched official sources, downloaded 11 PDFs, ran quality report (pages, text coverage, English ratio, sampled tables), drafted `manifest.csv`.
+- 2026-12-04: Manifest verified by user and pushed.
+- 2026-12-04: Created `app/ingest/tables.py` (+ `app/ingest/__init__.py`); mypy/ruff clean; Blackmer p47 renders correctly.
+- 2026-12-04: `tables.py` verified by user (2 tables on Blackmer p46, edge cases OK).
+- 2026-12-04: Built `pdf_parser.py`; testing on Blackmer p46 exposed missing table columns → switched to PyMuPDF-primary tables and line-level de-dup; p46 now has the full 28×4 torque table with header and no lost text.
+- 2026-12-04: Full-corpus parse OK (11 PDFs, 589 tables, ~26 min). User verified p46 output + helper checks. Known: bold column labels of partially detected tables get flagged as headings (revisit in chunker).
+- 2026-12-04: Added `tests/test_tables.py` + `[tool.pytest.ini_options]`; 18 passed in ~3 s.

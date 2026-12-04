@@ -37,3 +37,7 @@ select = [
     "B",   # bugbear (likely bugs)
     "SIM", # simplify
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]  # lets tests `import app` without installing the project
